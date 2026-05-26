@@ -1,0 +1,7 @@
+customtkinter
+pyperclip
+keyboard
+plyer
+pytest
+pyinstaller
+Pillow

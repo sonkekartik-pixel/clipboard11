@@ -103,3 +103,18 @@ def test_delete_old_entries_preserves_favorites(temp_db):
 
     # Old favorite should be preserved
     assert "old favorite" in texts
+
+def test_insert_entry_with_source(temp_db):
+    """Can insert and retrieve entry with custom source information"""
+    entry_id = temp_db.insert_entry("hello source", source_app="VS Code", source_title="main.py - VS Code")
+    assert entry_id is not None
+    
+    entry = temp_db.get_entry(entry_id)
+    assert entry['source_app'] == "VS Code"
+    assert entry['source_title'] == "main.py - VS Code"
+    
+    # Check that search also retains it
+    results = temp_db.search_entries("hello source")
+    assert len(results) == 1
+    assert results[0]['source_app'] == "VS Code"
+    assert results[0]['source_title'] == "main.py - VS Code"

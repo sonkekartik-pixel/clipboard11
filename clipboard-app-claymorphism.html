@@ -1,0 +1,730 @@
+ <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clipboard App — Claymorphism UI</title>
+  <style>
+    :root {
+      /* Claymorphism palette — soft, warm, lifted */
+      --bg-canvas: #e8eef5;
+      --bg-surface: #f0f4fa;
+      --clay-100: #ffffff;
+      --clay-200: #f5f8fd;
+      --clay-300: #eaeff5;
+      --clay-shadow-dark: rgba(163, 177, 198, 0.5);
+      --clay-shadow-light: rgba(255, 255, 255, 0.8);
+      --text-primary: #2d3748;
+      --text-secondary: #718096;
+      --text-muted: #a0aec0;
+      --accent-purple: #9f7aea;
+      --accent-blue: #4299e1;
+      --accent-green: #48bb78;
+      --accent-orange: #ed8936;
+      --accent-pink: #ed64a6;
+      --favorite: #f6ad55;
+      --border-subtle: rgba(255,255,255,0.6);
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-canvas);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+    
+    /* Claymorphism base mixin */
+    .clay {
+      background: var(--clay-100);
+      border-radius: 24px;
+      box-shadow: 
+        8px 8px 16px var(--clay-shadow-dark),
+        -8px -8px 16px var(--clay-shadow-light),
+        inset 0 1px 0 var(--border-subtle);
+    }
+    
+    .clay-inset {
+      background: var(--clay-200);
+      border-radius: 16px;
+      box-shadow: 
+        inset 4px 4px 8px var(--clay-shadow-dark),
+        inset -4px -4px 8px var(--clay-shadow-light);
+    }
+    
+    .clay-flat {
+      background: linear-gradient(145deg, var(--clay-100), var(--clay-300));
+      border-radius: 20px;
+      box-shadow: 
+        6px 6px 12px var(--clay-shadow-dark),
+        -6px -6px 12px var(--clay-shadow-light);
+    }
+    
+    /* ============ MAIN WINDOW ============ */
+    .main-window {
+      width: 420px;
+      height: 640px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+    }
+    
+    .app-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .app-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+    
+    .statistics-box {
+      display: flex;
+      gap: 12px;
+    }
+    
+    .stat-item {
+      text-align: center;
+      padding: 8px 14px;
+      min-width: 52px;
+    }
+    
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-purple);
+    }
+    
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    /* Search Box */
+    .search-box {
+      padding: 4px;
+    }
+    
+    .search-input {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      background: var(--clay-200);
+      border-radius: 14px;
+      font-size: 14px;
+      color: var(--text-primary);
+      box-shadow: 
+        inset 3px 3px 6px var(--clay-shadow-dark),
+        inset -3px -3px 6px var(--clay-shadow-light);
+      outline: none;
+      transition: box-shadow 0.2s;
+    }
+    
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+    
+    .search-input:focus {
+      box-shadow: 
+        inset 4px 4px 8px var(--clay-shadow-dark),
+        inset -4px -4px 8px var(--clay-shadow-light),
+        0 0 0 2px var(--accent-purple);
+    }
+    
+    /* Scroll Container */
+    .scroll-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      background: var(--clay-200);
+      border-radius: 18px;
+      box-shadow: 
+        inset 3px 3px 6px var(--clay-shadow-dark),
+        inset -3px -3px 6px var(--clay-shadow-light);
+    }
+    
+    .scroll-container::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .scroll-container::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    
+    .scroll-container::-webkit-scrollbar-thumb {
+      background: var(--clay-shadow-dark);
+      border-radius: 3px;
+    }
+    
+    /* Category Headers */
+    .category-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      margin-top: 8px;
+    }
+    
+    .category-header:first-child {
+      margin-top: 0;
+    }
+    
+    .category-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+    
+    .category-icon.star {
+      background: linear-gradient(135deg, #f6ad55, #ed8936);
+      color: white;
+    }
+    
+    .category-icon.clock {
+      background: linear-gradient(135deg, var(--accent-blue), #3182ce);
+      color: white;
+    }
+    
+    .category-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    
+    .category-count {
+      margin-left: auto;
+      background: var(--clay-300);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    
+    /* History Card Rows */
+    .history-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+    }
+    
+    .history-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 
+        10px 10px 20px var(--clay-shadow-dark),
+        -10px -10px 20px var(--clay-shadow-light),
+        inset 0 1px 0 var(--border-subtle);
+    }
+    
+    .favorite-toggle {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: none;
+      background: var(--clay-200);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      color: var(--text-muted);
+      transition: all 0.2s;
+      box-shadow: 
+        3px 3px 6px var(--clay-shadow-dark),
+        -3px -3px 6px var(--clay-shadow-light);
+    }
+    
+    .favorite-toggle.active {
+      color: var(--favorite);
+      background: linear-gradient(145deg, #fff8f0, #ffe8cc);
+    }
+    
+    .favorite-toggle:hover {
+      transform: scale(1.05);
+    }
+    
+    .clip-content {
+      flex: 1;
+      min-width: 0;
+    }
+    
+    .clip-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    
+    .clip-preview {
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--clay-300);
+      padding: 2px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-top: 4px;
+    }
+    
+    .timestamp-pill {
+      background: var(--clay-300);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 10px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    
+    /* Action Bar */
+    .action-bar {
+      display: flex;
+      gap: 12px;
+      padding: 8px;
+    }
+    
+    .action-btn {
+      flex: 1;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(145deg, #9f7aea, #805ad5);
+      color: white;
+      box-shadow: 
+        4px 4px 8px var(--clay-shadow-dark),
+        -4px -4px 8px var(--clay-shadow-light);
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 
+        6px 6px 12px var(--clay-shadow-dark),
+        -6px -6px 12px var(--clay-shadow-light);
+    }
+    
+    .btn-secondary {
+      background: var(--clay-200);
+      color: var(--text-secondary);
+      box-shadow: 
+        4px 4px 8px var(--clay-shadow-dark),
+        -4px -4px 8px var(--clay-shadow-light);
+    }
+    
+    .btn-secondary:hover {
+      color: var(--accent-orange);
+    }
+    
+    /* ============ QUICK RECALL POPUP ============ */
+    .popup-window {
+      width: 380px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    
+    .popup-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-align: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--clay-300);
+    }
+    
+    .popup-search {
+      padding: 3px;
+    }
+    
+    .popup-search input {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      background: var(--clay-200);
+      border-radius: 12px;
+      font-size: 13px;
+      color: var(--text-primary);
+      box-shadow: 
+        inset 2px 2px 4px var(--clay-shadow-dark),
+        inset -2px -2px 4px var(--clay-shadow-light);
+      outline: none;
+    }
+    
+    .popup-search input:focus {
+      box-shadow: 
+        inset 3px 3px 6px var(--clay-shadow-dark),
+        inset -3px -3px 6px var(--clay-shadow-light),
+        0 0 0 2px var(--accent-blue);
+    }
+    
+    .speed-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 4px;
+    }
+    
+    .speed-card {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.15s;
+      cursor: pointer;
+    }
+    
+    .speed-card:hover {
+      transform: scale(1.03);
+    }
+    
+    .speed-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .index-badge {
+      background: linear-gradient(135deg, var(--accent-blue), #3182ce);
+      color: white;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    
+    .fav-indicator {
+      color: var(--favorite);
+      font-size: 12px;
+    }
+    
+    .speed-text {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    
+    .speed-time {
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+    
+    /* Keyboard hint */
+    .keyboard-hint {
+      text-align: center;
+      padding: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--clay-300);
+      border-radius: 10px;
+    }
+    
+    .kbd {
+      background: var(--clay-100);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 10px;
+      box-shadow: 1px 1px 2px var(--clay-shadow-dark);
+    }
+    
+    /* Labels */
+    .label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MAIN WINDOW -->
+  <div class="clay main-window">
+    <!-- Header Panel -->
+    <div class="header">
+      <div class="app-title">
+        <div class="app-icon">📋</div>
+        ClipVault
+      </div>
+      <div class="statistics-box clay-flat stat-item">
+        <div>
+          <div class="stat-value">247</div>
+          <div class="stat-label">Clips</div>
+        </div>
+      </div>
+      <div class="statistics-box clay-flat stat-item">
+        <div>
+          <div class="stat-value">12</div>
+          <div class="stat-label">Favorites</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Search Box -->
+    <div class="search-box">
+      <input type="text" class="search-input" placeholder="🔍 Search clips...">
+    </div>
+    
+    <!-- Scroll Container -->
+    <div class="scroll-container">
+      
+      <!-- Category: Favorites -->
+      <div class="category-header">
+        <div class="category-icon star">★</div>
+        <span class="category-label">Favorites</span>
+        <span class="category-count">4</span>
+      </div>
+      
+      <!-- History Card: Favorite -->
+      <div class="clay-flat history-card">
+        <button class="favorite-toggle active">★</button>
+        <div class="clip-content">
+          <div class="clip-text">https://github.com/user/project/blob/main/src/utils.ts</div>
+          <span class="clip-preview">URL</span>
+        </div>
+        <span class="timestamp-pill">2h ago</span>
+      </div>
+      
+      <div class="clay-flat history-card">
+        <button class="favorite-toggle active">★</button>
+        <div class="clip-content">
+          <div class="clip-text">const fetchData = async (url: string) => {...}</div>
+          <span class="clip-preview">Code</span>
+        </div>
+        <span class="timestamp-pill">Yesterday</span>
+      </div>
+      
+      <div class="clay-flat history-card">
+        <button class="favorite-toggle active">★</button>
+        <div class="clip-content">
+          <div class="clip-text">Meeting notes: Q4 roadmap discussion with stakeholders</div>
+          <span class="clip-preview">Text</span>
+        </div>
+        <span class="timestamp-pill">2d ago</span>
+      </div>
+      
+      <!-- Category: Today -->
+      <div class="category-header">
+        <div class="category-icon clock">🕐</div>
+        <span class="category-label">Today</span>
+        <span class="category-count">8</span>
+      </div>
+      
+      <div class="clay-flat history-card">
+        <button class="favorite-toggle">★</button>
+        <div class="clip-content">
+          <div class="clip-text">The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs.</div>
+        </div>
+        <span class="timestamp-pill">5m ago</span>
+      </div>
+      
+      <div class="clay-flat history-card">
+        <button class="favorite-toggle">★</button>
+        <div class="clip-content">
+          <div class="clip-text">SELECT * FROM users WHERE active = true ORDER BY created_at DESC LIMIT 10;</div>
+          <span class="clip-preview">SQL</span>
+        </div>
+        <span class="timestamp-pill">12m ago</span>
+      </div>
+      
+      <div class="clay-flat history-card">
+        <button class="favorite-toggle">★</button>
+        <div class="clip-content">
+          <div class="clip-text">📸 Screenshot_20240115.png</div>
+          <span class="clip-preview">Image</span>
+        </div>
+        <span class="timestamp-pill">1h ago</span>
+      </div>
+      
+      <!-- Category: Yesterday -->
+      <div class="category-header">
+        <div class="category-icon clock">🕐</div>
+        <span class="category-label">Yesterday</span>
+        <span class="category-count">12</span>
+      </div>
+      
+      <div class="clay-flat history-card">
+        <button class="favorite-toggle">★</button>
+        <div class="clip-content">
+          <div class="clip-text">customer@company.com</div>
+          <span class="clip-preview">Email</span>
+        </div>
+        <span class="timestamp-pill">Yesterday</span>
+      </div>
+      
+    </div>
+    
+    <!-- Action Bar -->
+    <div class="action-bar">
+      <button class="action-btn btn-secondary">Clear All</button>
+      <button class="action-btn btn-primary">⚡ Quick Recall</button>
+    </div>
+  </div>
+
+  <!-- QUICK RECALL POPUP -->
+  <div class="clay popup-window">
+    <div class="popup-title">⚡ Quick Recall</div>
+    
+    <div class="popup-search">
+      <input type="text" placeholder="Search..." autofocus>
+    </div>
+    
+    <div class="speed-cards">
+      <!-- Speed Card 1 -->
+      <div class="clay-flat speed-card">
+        <div class="speed-card-header">
+          <span class="index-badge">1</span>
+          <span class="fav-indicator">★</span>
+        </div>
+        <div class="speed-text">https://github.com/...</div>
+        <div class="speed-time">2h ago</div>
+      </div>
+      
+      <!-- Speed Card 2 -->
+      <div class="clay-flat speed-card">
+        <div class="speed-card-header">
+          <span class="index-badge">2</span>
+          <span class="fav-indicator"></span>
+        </div>
+        <div class="speed-text">const fetchData = async...</div>
+        <div class="speed-time">12m ago</div>
+      </div>
+      
+      <!-- Speed Card 3 -->
+      <div class="clay-flat speed-card">
+        <div class="speed-card-header">
+          <span class="index-badge">3</span>
+          <span class="fav-indicator"></span>
+        </div>
+        <div class="speed-text">The quick brown fox...</div>
+        <div class="speed-time">5m ago</div>
+      </div>
+      
+      <!-- Speed Card 4 -->
+      <div class="clay-flat speed-card">
+        <div class="speed-card-header">
+          <span class="index-badge">4</span>
+          <span class="fav-indicator">★</span>
+        </div>
+        <div class="speed-text">Meeting notes: Q4...</div>
+        <div class="speed-time">2d ago</div>
+      </div>
+      
+      <!-- Speed Card 5 -->
+      <div class="clay-flat speed-card">
+        <div class="speed-card-header">
+          <span class="index-badge">5</span>
+          <span class="fav-indicator"></span>
+        </div>
+        <div class="speed-text">SELECT * FROM users...</div>
+        <div class="speed-time">12m ago</div>
+      </div>
+      
+      <!-- Speed Card 6 -->
+      <div class="clay-flat speed-card">
+        <div class="speed-card-header">
+          <span class="index-badge">6</span>
+          <span class="fav-indicator"></span>
+        </div>
+        <div class="speed-text">📸 Screenshot_2024...</div>
+        <div class="speed-time">1h ago</div>
+      </div>
+      
+      <!-- Speed Card 7 -->
+      <div class="clay-flat speed-card">
+        <div class="speed-card-header">
+          <span class="index-badge">7</span>
+          <span class="fav-indicator"></span>
+        </div>
+        <div class="speed-text">customer@company.com</div>
+        <div class="speed-time">Yesterday</div>
+      </div>
+      
+      <!-- Speed Card 8 -->
+      <div class="clay-flat speed-card">
+        <div class="speed-card-header">
+          <span class="index-badge">8</span>
+          <span class="fav-indicator"></span>
+        </div>
+        <div class="speed-text">npm install react...</div>
+        <div class="speed-time">3d ago</div>
+      </div>
+      
+      <!-- Speed Card 9 -->
+      <div class="clay-flat speed-card">
+        <div class="speed-card-header">
+          <span class="index-badge">9</span>
+          <span class="fav-indicator">★</span>
+        </div>
+        <div class="speed-text">API_KEY=sk_live_...</div>
+        <div class="speed-time">1w ago</div>
+      </div>
+    </div>
+    
+    <div class="keyboard-hint">
+      Press <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">V</span> to open
+    </div>
+  </div>
+
+</body>
+</html>

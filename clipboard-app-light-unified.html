@@ -1,0 +1,931 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClipVault — Clipboard Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Light premium palette */
+      --bg-canvas: #f0f2f5;
+      --bg-main: #e8eaef;
+      --bg-card: #ffffff;
+      --bg-elevated: #f7f8fb;
+      --shadow-dark: rgba(130, 138, 155, 0.22);
+      --shadow-light: rgba(255, 255, 255, 0.95);
+      
+      /* Premium accents */
+      --accent-gold: #c9a962;
+      --accent-gold-light: #e8d4a0;
+      --accent-gold-soft: #f5ebd6;
+      --accent-sage: #8fb8a5;
+      --accent-sage-soft: #d4e5de;
+      --accent-rose: #d4a5a5;
+      --accent-rose-soft: #f5e0e0;
+      --accent-slate: #8b95a5;
+      --accent-slate-soft: #e2e5ea;
+      
+      --text-primary: #1e2028;
+      --text-secondary: #5c5f6e;
+      --text-muted: #9499a8;
+      
+      --favorite: #c9a962;
+      --danger: #d47272;
+      --border-subtle: rgba(130, 138, 155, 0.12);
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'DM Sans', -apple-system, sans-serif;
+      background: var(--bg-canvas);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+    }
+    
+    /* Main container */
+    .app-container {
+      width: 900px;
+      height: 680px;
+      background: linear-gradient(175deg, var(--bg-card) 0%, var(--bg-main) 100%);
+      border-radius: 32px;
+      box-shadow: 
+        28px 28px 56px var(--shadow-dark),
+        -14px -14px 36px var(--shadow-light);
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+      padding: 24px;
+      gap: 20px;
+    }
+    
+    /* Header */
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+    }
+    
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    
+    .brand-icon {
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(148deg, var(--accent-gold), #b89850);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #1e2028;
+      box-shadow: 0 6px 20px rgba(201, 169, 98, 0.32);
+    }
+    
+    .brand-text h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.8px;
+    }
+    
+    .brand-text p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    
+    .stats-row {
+      display: flex;
+      gap: 12px;
+    }
+    
+    .stat-box {
+      padding: 14px 20px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 6px 6px 16px var(--shadow-dark), -4px -4px 12px var(--shadow-light);
+    }
+    
+    .stat-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+    
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+    
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .sidebar-title {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      padding: 0 12px;
+      margin-bottom: 4px;
+    }
+    
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all 0.25s ease;
+    }
+    
+    .nav-item:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+    
+    .nav-item.active {
+      background: linear-gradient(135deg, var(--accent-gold-soft), #fff9e8);
+      color: #8b7330;
+    }
+    
+    .nav-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    
+    .nav-item.active .nav-icon {
+      background: linear-gradient(135deg, var(--accent-gold), #b89850);
+      color: #1e2028;
+    }
+    
+    .nav-label {
+      font-size: 14px;
+      font-weight: 500;
+    }
+    
+    .nav-count {
+      margin-left: auto;
+      background: var(--bg-elevated);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    
+    /* Main content */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+    
+    /* Search bar above clips */
+    .search-bar {
+      padding: 4px;
+    }
+    
+    .search-bar input {
+      width: 100%;
+      padding: 16px 20px;
+      border: none;
+      background: var(--bg-card);
+      border-radius: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--text-primary);
+      outline: none;
+      box-shadow: inset 4px 4px 12px var(--shadow-dark), inset -2px -2px 8px #ffffff;
+      transition: all 0.3s ease;
+    }
+    
+    .search-bar input::placeholder {
+      color: var(--text-muted);
+    }
+    
+    .search-bar input:focus {
+      box-shadow: inset 5px 5px 14px var(--shadow-dark), inset -3px -3px 10px #ffffff, 0 0 0 2px rgba(201, 169, 98, 0.18);
+    }
+    
+    /* Content header */
+    .content-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .content-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    
+    .filter-chips {
+      display: flex;
+      gap: 6px;
+    }
+    
+    .filter-chip {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .filter-chip:hover { color: var(--text-secondary); }
+    
+    .filter-chip.active {
+      background: linear-gradient(135deg, var(--accent-gold), #b89850);
+      color: #1e2028;
+    }
+    
+    /* Clip list */
+    .clip-list {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    
+    .clip-list::-webkit-scrollbar { width: 5px; }
+    .clip-list::-webkit-scrollbar-track { background: transparent; }
+    .clip-list::-webkit-scrollbar-thumb { background: #d0d4dc; border-radius: 3px; }
+    
+    .clip-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      margin-bottom: 10px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      box-shadow: 5px 5px 14px var(--shadow-dark), -3px -3px 10px var(--shadow-light);
+      transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    
+    .clip-row:hover {
+      transform: translateY(-2px);
+      box-shadow: 8px 8px 20px var(--shadow-dark), -5px -5px 14px var(--shadow-light);
+    }
+    
+    .clip-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    
+    .clip-details {
+      flex: 1;
+      min-width: 0;
+    }
+    
+    .clip-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .clip-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+    }
+    
+    .clip-badge {
+      font-size: 9px;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      padding: 3px 8px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .clip-time {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    
+    /* 3-dot menu button */
+    .menu-trigger {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: none;
+      background: var(--bg-elevated);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    
+    .menu-trigger:hover {
+      background: var(--accent-slate-soft);
+      color: var(--text-primary);
+    }
+    
+    /* Dropdown menu */
+    .dropdown-menu {
+      position: absolute;
+      top: 48px;
+      right: 0;
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 8px;
+      min-width: 200px;
+      box-shadow: 14px 14px 36px var(--shadow-dark), -6px -6px 18px var(--shadow-light);
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px);
+      transition: all 0.25s ease;
+    }
+    
+    .dropdown-menu.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    
+    .dropdown-menu::after {
+      content: '';
+      position: absolute;
+      top: -5px;
+      right: 16px;
+      width: 10px;
+      height: 10px;
+      background: var(--bg-card);
+      transform: rotate(45deg);
+    }
+    
+    .menu-option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 13px;
+      transition: all 0.2s ease;
+    }
+    
+    .menu-option:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+    
+    .menu-option.star {
+      color: var(--accent-gold);
+    }
+    
+    .menu-option.delete:hover {
+      background: var(--accent-rose-soft);
+      color: var(--danger);
+    }
+    
+    .menu-icon-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+    
+    .menu-option.star .menu-icon-box {
+      background: var(--accent-gold-soft);
+    }
+    
+    .menu-option.delete .menu-icon-box {
+      background: var(--accent-rose-soft);
+    }
+    
+    .menu-option.info .menu-icon-box {
+      background: var(--accent-slate-soft);
+    }
+    
+    .menu-separator {
+      height: 1px;
+      background: var(--border-subtle);
+      margin: 6px 0;
+    }
+    
+    .menu-source-info {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      background: var(--bg-elevated);
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+    
+    .menu-source-info strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    
+    /* Footer */
+    .footer {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+    }
+    
+    .shortcuts {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 6px;
+    }
+    
+    .key {
+      background: var(--bg-card);
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-family: 'DM Sans', monospace;
+      font-size: 10px;
+      color: var(--text-secondary);
+      box-shadow: 2px 2px 5px var(--shadow-dark);
+    }
+    
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .btn {
+      padding: 12px 22px;
+      border: none;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .btn-main {
+      background: linear-gradient(135deg, var(--accent-gold), #b89850);
+      color: #1e2028;
+      box-shadow: 5px 5px 16px rgba(201, 169, 98, 0.28);
+    }
+    
+    .btn-main:hover {
+      transform: translateY(-2px);
+      box-shadow: 8px 8px 24px rgba(201, 169, 98, 0.38);
+    }
+    
+    .btn-ghost {
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      box-shadow: 4px 4px 12px var(--shadow-dark);
+    }
+    
+    .btn-ghost:hover {
+      color: var(--accent-rose);
+      transform: translateY(-2px);
+    }
+    
+    /* Animations */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 6px 20px rgba(201, 169, 98, 0.28); }
+      50% { box-shadow: 0 6px 26px rgba(201, 169, 98, 0.42); }
+    }
+    
+    .app-container {
+      animation: slideUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+    }
+    
+    .clip-row {
+      animation: slideUp 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+      opacity: 0;
+    }
+    
+    .clip-row:nth-child(1) { animation-delay: 0.2s; }
+    .clip-row:nth-child(2) { animation-delay: 0.25s; }
+    .clip-row:nth-child(3) { animation-delay: 0.3s; }
+    .clip-row:nth-child(4) { animation-delay: 0.35s; }
+    .clip-row:nth-child(5) { animation-delay: 0.4s; }
+    .clip-row:nth-child(6) { animation-delay: 0.45s; }
+    
+    .btn-main { animation: pulse 2.5s infinite; }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">CV</div>
+        <div class="brand-text">
+          <h1>ClipVault</h1>
+          <p>Clipboard History Manager</p>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-num">247</div>
+          <div class="stat-label">Total Clips</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num">12</div>
+          <div class="stat-label">Favorites</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num">89</div>
+          <div class="stat-label">Today</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-title">Library</div>
+      
+      <div class="nav-item active">
+        <div class="nav-icon">&#x1F4CB;</div>
+        <span class="nav-label">All Clips</span>
+        <span class="nav-count">247</span>
+      </div>
+      
+      <div class="nav-item">
+        <div class="nav-icon">&#x2605;</div>
+        <span class="nav-label">Favorites</span>
+        <span class="nav-count">12</span>
+      </div>
+      
+      <div class="nav-item">
+        <div class="nav-icon">&#x1F4DD;</div>
+        <span class="nav-label">Text</span>
+        <span class="nav-count">134</span>
+      </div>
+      
+      <div class="nav-item">
+        <div class="nav-icon">&#x1F4BB;</div>
+        <span class="nav-label">Code</span>
+        <span class="nav-count">56</span>
+      </div>
+      
+      <div class="nav-item">
+        <div class="nav-icon">&#x1F310;</div>
+        <span class="nav-label">URLs</span>
+        <span class="nav-count">38</span>
+      </div>
+      
+      <div class="nav-item">
+        <div class="nav-icon">&#x1F5BC;</div>
+        <span class="nav-label">Images</span>
+        <span class="nav-count">19</span>
+      </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Search bar above clips -->
+      <div class="search-bar">
+        <input type="text" placeholder="Search your clips...">
+      </div>
+      
+      <!-- Content header -->
+      <div class="content-header">
+        <div class="content-title">Recent Clips</div>
+        <div class="filter-chips">
+          <span class="filter-chip active">All</span>
+          <span class="filter-chip">Text</span>
+          <span class="filter-chip">Code</span>
+          <span class="filter-chip">URLs</span>
+        </div>
+      </div>
+      
+      <!-- Clip list -->
+      <div class="clip-list">
+        <!-- Clip 1 -->
+        <div class="clip-row">
+          <div class="clip-icon">&#x1F310;</div>
+          <div class="clip-details">
+            <div class="clip-text">https://github.com/user/project/blob/main/src/utils.ts</div>
+            <div class="clip-info">
+              <span class="clip-badge">URL</span>
+              <span class="clip-time">2 hours ago</span>
+            </div>
+          </div>
+          <button class="menu-trigger" onclick="toggleMenu(this)">&#x22EE;</button>
+          <div class="dropdown-menu">
+            <div class="menu-option star" onclick="toggleMenu(this.parentElement)">
+              <div class="menu-icon-box">&#x2605;</div>
+              <span>Add to Favorites</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x2398;</div>
+              <span>Copy</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x270F;</div>
+              <span>Edit</span>
+            </div>
+            <div class="menu-separator"></div>
+            <div class="menu-option info">
+              <div class="menu-icon-box">&#x2139;</div>
+              <span>Info</span>
+            </div>
+            <div class="menu-source-info"><strong>Source:</strong> Google Chrome - github.com</div>
+            <div class="menu-separator"></div>
+            <div class="menu-option delete">
+              <div class="menu-icon-box">&#x1F5D1;</div>
+              <span>Delete</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Clip 2 -->
+        <div class="clip-row">
+          <div class="clip-icon">&#x1F4BB;</div>
+          <div class="clip-details">
+            <div class="clip-text">const fetchData = async (url: string) =&gt; {'{'} const res = await fetch(url); return res.json(); {'}'}</div>
+            <div class="clip-info">
+              <span class="clip-badge">Code</span>
+              <span class="clip-time">Yesterday</span>
+            </div>
+          </div>
+          <button class="menu-trigger" onclick="toggleMenu(this)">&#x22EE;</button>
+          <div class="dropdown-menu">
+            <div class="menu-option star" onclick="toggleMenu(this.parentElement)">
+              <div class="menu-icon-box">&#x2605;</div>
+              <span>Add to Favorites</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x2398;</div>
+              <span>Copy</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x270F;</div>
+              <span>Edit</span>
+            </div>
+            <div class="menu-separator"></div>
+            <div class="menu-option info">
+              <div class="menu-icon-box">&#x2139;</div>
+              <span>Info</span>
+            </div>
+            <div class="menu-source-info"><strong>Source:</strong> VS Code - utils.ts</div>
+            <div class="menu-separator"></div>
+            <div class="menu-option delete">
+              <div class="menu-icon-box">&#x1F5D1;</div>
+              <span>Delete</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Clip 3 -->
+        <div class="clip-row">
+          <div class="clip-icon">&#x1F4DD;</div>
+          <div class="clip-details">
+            <div class="clip-text">Meeting notes: Q4 roadmap discussion with stakeholders</div>
+            <div class="clip-info">
+              <span class="clip-badge">Text</span>
+              <span class="clip-time">2 days ago</span>
+            </div>
+          </div>
+          <button class="menu-trigger" onclick="toggleMenu(this)">&#x22EE;</button>
+          <div class="dropdown-menu">
+            <div class="menu-option star" onclick="toggleMenu(this.parentElement)">
+              <div class="menu-icon-box">&#x2605;</div>
+              <span>Add to Favorites</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x2398;</div>
+              <span>Copy</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x270F;</div>
+              <span>Edit</span>
+            </div>
+            <div class="menu-separator"></div>
+            <div class="menu-option info">
+              <div class="menu-icon-box">&#x2139;</div>
+              <span>Info</span>
+            </div>
+            <div class="menu-source-info"><strong>Source:</strong> Notion - Meeting Notes</div>
+            <div class="menu-separator"></div>
+            <div class="menu-option delete">
+              <div class="menu-icon-box">&#x1F5D1;</div>
+              <span>Delete</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Clip 4 -->
+        <div class="clip-row">
+          <div class="clip-icon">&#x1F4BB;</div>
+          <div class="clip-details">
+            <div class="clip-text">SELECT * FROM users WHERE active = true ORDER BY created_at DESC LIMIT 10;</div>
+            <div class="clip-info">
+              <span class="clip-badge">SQL</span>
+              <span class="clip-time">3 days ago</span>
+            </div>
+          </div>
+          <button class="menu-trigger" onclick="toggleMenu(this)">&#x22EE;</button>
+          <div class="dropdown-menu">
+            <div class="menu-option star" onclick="toggleMenu(this.parentElement)">
+              <div class="menu-icon-box">&#x2605;</div>
+              <span>Add to Favorites</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x2398;</div>
+              <span>Copy</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x270F;</div>
+              <span>Edit</span>
+            </div>
+            <div class="menu-separator"></div>
+            <div class="menu-option info">
+              <div class="menu-icon-box">&#x2139;</div>
+              <span>Info</span>
+            </div>
+            <div class="menu-source-info"><strong>Source:</strong> DBeaver - Production DB</div>
+            <div class="menu-separator"></div>
+            <div class="menu-option delete">
+              <div class="menu-icon-box">&#x1F5D1;</div>
+              <span>Delete</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Clip 5 -->
+        <div class="clip-row">
+          <div class="clip-icon">&#x1F512;</div>
+          <div class="clip-details">
+            <div class="clip-text">api_key_sk_live_51Mx2GqK4sJ8h9iL3pR7wY2xZcB5nV0</div>
+            <div class="clip-info">
+              <span class="clip-badge">Token</span>
+              <span class="clip-time">1 week ago</span>
+            </div>
+          </div>
+          <button class="menu-trigger" onclick="toggleMenu(this)">&#x22EE;</button>
+          <div class="dropdown-menu">
+            <div class="menu-option star" onclick="toggleMenu(this.parentElement)">
+              <div class="menu-icon-box">&#x2605;</div>
+              <span>Add to Favorites</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x2398;</div>
+              <span>Copy</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x270F;</div>
+              <span>Edit</span>
+            </div>
+            <div class="menu-separator"></div>
+            <div class="menu-option info">
+              <div class="menu-icon-box">&#x2139;</div>
+              <span>Info</span>
+            </div>
+            <div class="menu-source-info"><strong>Source:</strong> GitHub - Settings/API</div>
+            <div class="menu-separator"></div>
+            <div class="menu-option delete">
+              <div class="menu-icon-box">&#x1F5D1;</div>
+              <span>Delete</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Clip 6 -->
+        <div class="clip-row">
+          <div class="clip-icon">&#x2709;</div>
+          <div class="clip-details">
+            <div class="clip-text">customer@company.com</div>
+            <div class="clip-info">
+              <span class="clip-badge">Email</span>
+              <span class="clip-time">1 week ago</span>
+            </div>
+          </div>
+          <button class="menu-trigger" onclick="toggleMenu(this)">&#x22EE;</button>
+          <div class="dropdown-menu">
+            <div class="menu-option star" onclick="toggleMenu(this.parentElement)">
+              <div class="menu-icon-box">&#x2605;</div>
+              <span>Add to Favorites</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x2398;</div>
+              <span>Copy</span>
+            </div>
+            <div class="menu-option">
+              <div class="menu-icon-box">&#x270F;</div>
+              <span>Edit</span>
+            </div>
+            <div class="menu-separator"></div>
+            <div class="menu-option info">
+              <div class="menu-icon-box">&#x2139;</div>
+              <span>Info</span>
+            </div>
+            <div class="menu-source-info"><strong>Source:</strong> Slack - #general</div>
+            <div class="menu-separator"></div>
+            <div class="menu-option delete">
+              <div class="menu-icon-box">&#x1F5D1;</div>
+              <span>Delete</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Footer -->
+    <div class="footer">
+      <div class="shortcuts">
+        <span class="key">Ctrl</span>+<span class="key">Shift</span>+<span class="key">V</span> Quick Recall
+        <span style="margin-left: 12px;"><span class="key">Ctrl</span>+<span class="key">C</span> Copy</span>
+      </div>
+      <div class="action-buttons">
+        <button class="btn btn-ghost">Clear All</button>
+        <button class="btn btn-main">Quick Recall</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleMenu(btn) {
+      // Find the dropdown menu sibling
+      const menu = btn.nextElementSibling;
+      
+      // Close all other menus first
+      document.querySelectorAll('.dropdown-menu.open').forEach(m => {
+        if (m !== menu) m.classList.remove('open');
+      });
+      
+      // Toggle this menu
+      menu.classList.toggle('open');
+    }
+    
+    // Close menus when clicking outside
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.menu-trigger') && !e.target.closest('.dropdown-menu')) {
+        document.querySelectorAll('.dropdown-menu.open').forEach(m => {
+          m.classList.remove('open');
+        });
+      }
+    });
+  </script>
+</body>
+</html>
