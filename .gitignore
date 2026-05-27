@@ -29,6 +29,7 @@ MANIFEST
 # PyInstaller
 *.manifest
 *.spec
+*.exe
 
 # SQLite and Local databases
 *.db
@@ -56,6 +57,8 @@ nosetests.xml
 
 # Environments
 .env
+.env.local
+.env.*.local
 .venv
 env/
 venv/
@@ -94,3 +97,10 @@ debug.log
 hi.zip
 .mcp.json
 
+# Secrets and sensitive files — NEVER commit these
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.py
+secrets.json
